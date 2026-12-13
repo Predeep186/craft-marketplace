@@ -1,0 +1,35 @@
+jewelry.jpg
+  Title: File:Necklace, Silver, Lapislazuli.jpg
+  License: CC BY-SA 4.0
+  Author: Detlef thomas
+  Source: https://commons.wikimedia.org/wiki/File:Necklace,_Silver,_Lapislazuli.jpg
+
+pottery.jpg
+  Title: File:Earthenware lamp shades.JPG
+  License: CC BY-SA 3.0
+  Author: Rohini
+  Source: https://commons.wikimedia.org/wiki/File:Earthenware_lamp_shades.JPG
+
+textiles.jpg
+  Title: File:Silk fibers, Sopura Silk Mills Limited (01).jpg
+  License: CC BY-SA 4.0
+  Author: Moheen Reeyad
+  Source: https://commons.wikimedia.org/wiki/File:Silk_fibers,_Sopura_Silk_Mills_Limited_(01).jpg
+
+metalcraft.jpg
+  Title: A corner setup for Dashain rituals with vibrant green sprouted barley grass (Jamara) growing on the floor alongside a lit brass oil lamp (Diyo), sacred water vessel (Kalash), offerings of rice, and a red wall backdrop.
+  License: Openverse (CC0)
+  Author: ashimkarki
+  Source: https://wordpress.org/photos/photo/7426ad7298/
+
+woodwork.jpg
+  Title: File:Heiligengrabe, Kloster Stift zum Heiligengrabe, Stiftskirche -- 2017 -- 9969.jpg
+  License: CC BY-SA 4.0
+  Author: Dietmar Rabich
+  Source: https://commons.wikimedia.org/wiki/File:Heiligengrabe,_Kloster_Stift_zum_Heiligengrabe,_Stiftskirche_--_2017_--_9969.jpg
+
+handicrafts.jpg
+  Title: Weave (61/365)
+  License: Openverse (BY)
+  Author: LifeSupercharger
+  Source: https://www.flickr.com/photos/8047705@N02/5493129277

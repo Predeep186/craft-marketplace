@@ -1,0 +1,383 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model CustomRequest {
+  id          String   @id @default(cuid())
+  buyerId     String   @default("buyer_test_01")
+  requirement String
+  budget      String?
+  pincode     String
+  status      String   @default("OPEN_FOR_QUOTES")
+  category         String   @default("Handicrafts")
+  buyerLatitude    Float?
+  buyerLongitude   Float?
+  initialBudget    String?
+  previousBudget   String?
+  budgetUpdatedAt  DateTime?
+  budgetBumpCount  Int                 @default(0)
+  currentWave      Int                 @default(1)
+  nextWaveAt       DateTime?
+  dispatches       RequestDispatch[]
+  views            CustomRequestView[]
+  createdAt   DateTime @default(now())
+
+  quotes      Quote[]
+  orders      Order[]
+}
+
+model CustomRequestView {
+  id        String        @id @default(cuid())
+  requestId String
+  sellerId  String
+  viewedAt  DateTime      @default(now())
+
+  request   CustomRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, sellerId])
+}
+
+model Quote {
+  id           String        @id @default(cuid())
+  requestId    String
+  sellerId     String        @default("seller_artisan_01")
+  sellerName   String        @default("Jaipur Heritage Studio")
+  price        Float
+  deliveryDays Int
+  notes        String?
+  createdAt    DateTime      @default(now())
+
+  request      CustomRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  orders       Order[]
+}
+
+model Order {
+  id                      String         @id @default(cuid())
+  orderType               String         @default("CUSTOM") // "CUSTOM" | "CATALOG"
+  requestId               String?
+  quoteId                 String?
+  productId               String?
+  productName             String?
+  quantity                Int            @default(1)
+  deliveryPincode         String?
+  buyerId                 String
+  sellerId                String
+  sellerName              String
+  totalAmount             Float
+  orderStatus             String         @default("CONFIRMED")
+  productionStatus        String         @default("CONFIRMED")
+  paymentStatus           String         @default("PAYMENT_HELD")
+  shipmentStatus          String         @default("NOT_DISPATCHED")
+  carrier                 String?
+  trackingNumber          String?
+  escrowReleaseEligibleAt DateTime?
+  disputeReason           String?
+  disputedAt              DateTime?
+  createdAt               DateTime       @default(now())
+  resolutionNotes         String?
+  resolvedAt              DateTime?
+  resolvedByRole          String?
+  disputeDecision         String?
+  subtotalAmount          Float?
+  discountAmount          Float          @default(0)
+  couponCode              String?
+  couponFundedBy          String?        // "PLATFORM" | "SELLER" | "CO_FUNDED"
+  platformSubsidyAmount   Float          @default(0)
+  sellerDiscountAmount    Float          @default(0)
+  artisanPayoutAmount     Float?
+
+  request                 CustomRequest?    @relation(fields: [requestId], references: [id])
+  quote                   Quote?            @relation(fields: [quoteId], references: [id])
+  couponRedemption        CouponRedemption?
+  policySnapshotJson    String?
+  express24h            Boolean         @default(false)
+  fulfillmentMode       String          @default("STANDARD_COURIER")
+  expressAckStatus      String          @default("NOT_APPLICABLE")
+  expressAckDeadlineAt  DateTime?
+  returnRequests        ReturnRequest[]
+  evidenceItems         OrderEvidence[]
+  shipments             Shipment[]
+  isExpress24Hr          Boolean   @default(false)
+  expressFulfillmentMode String?
+  expressStatus          String?
+  expressSlaExpiresAt    DateTime?
+  expressDeadlineAt      DateTime?
+  expressDistanceKm      Float?
+  buyerLat               Float?
+  buyerLng               Float?
+  expressRejectionReason String?
+}
+
+model Coupon {
+  id                   String             @id @default(cuid())
+  code                 String             @unique
+  title                String
+  description          String?
+  fundedBy             String             @default("SELLER") // "PLATFORM" | "SELLER" | "CO_FUNDED"
+  platformSharePercent Int                @default(0) // 100 PLATFORM, 0 SELLER, 1-99 CO_FUNDED
+  sellerId             String?
+  sellerName           String?
+  optedInSellerIds     String             @default("[]") // JSON string[] of studio sellerIds for CO_FUNDED
+  discountType         String             @default("PERCENTAGE") // "PERCENTAGE" | "FLAT"
+  discountValue        Float
+  maxDiscount          Float?
+  minOrderValue        Float              @default(0)
+  applicableOrderTypes String             @default("CATALOG_ONLY") // "CATALOG_ONLY" | "CUSTOM_ONLY" | "BOTH"
+  allowOnClearance     Boolean            @default(false)
+  firstOrderOnly       Boolean            @default(false)
+  visibility           String             @default("PUBLIC") // "PUBLIC" | "PRIVATE"
+  usageLimit           Int?
+  perBuyerLimit        Int                @default(1)
+  usedCount            Int                @default(0)
+  maxTotalSpend        Float?
+  totalDiscountSpent   Float              @default(0)
+  totalPlatformSubsidy Float              @default(0)
+  startsAt             DateTime?
+  expiresAt            DateTime?
+  isActive             Boolean            @default(true)
+  isArchived           Boolean            @default(false)
+  approvalStatus       String             @default("APPROVED") // "APPROVED" | "PENDING_APPROVAL" | "REJECTED"
+  proposalNotes        String?
+  adminReviewNotes     String?
+  createdByRole        String             @default("SELLER") // "ADMIN" | "SELLER"
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  redemptions          CouponRedemption[]
+}
+
+model CouponRedemption {
+  id                    String   @id @default(cuid())
+  couponId              String
+  orderId               String   @unique
+  buyerId               String
+  sellerId              String
+  orderSubtotal         Float
+  discountAmount        Float
+  platformSubsidyAmount Float    @default(0)
+  sellerDiscountAmount  Float    @default(0)
+  status                String   @default("APPLIED") // "RESERVED" | "APPLIED" | "RELEASED"
+  createdAt             DateTime @default(now())
+
+  coupon                Coupon   @relation(fields: [couponId], references: [id])
+  order                 Order    @relation(fields: [orderId], references: [id])
+}
+
+model Message {
+  id         String   @id @default(uuid())
+  orderId    String
+  senderId   String
+  receiverId String
+  content    String
+  imageUrl   String?
+  createdAt  DateTime @default(now())
+}
+
+model Review {
+  id         String   @id @default(uuid())
+  orderId    String   @unique
+  rating     Int
+  comment    String?
+  reviewerId String
+  artisanId  String
+  createdAt  DateTime @default(now())
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  role      String   @default("BUYER") // "BUYER" | "SELLER" | "ADMIN"
+  status    String   @default("ACTIVE") // "ACTIVE" | "SUSPENDED" | "DEACTIVATED"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  studioLat            Float?
+  studioLng            Float?
+  studioAddress        String?
+  express24HrEnabled   Boolean  @default(true)
+  expressPickupEnabled Boolean  @default(true)
+  expressRadiusKm      Float    @default(20)
+  expressDeliveryFee   Float    @default(150)
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  price       String
+  sellerId    String   @default("seller_artisan_01")
+  seller      String   @default("Jaipur Heritage Studio")
+  type        String   @default("Normal") // "Normal" | "Deals/Clearance" | "Custom Order"
+  category    String   @default("Woodwork")
+  occasion    String   @default("Cultural") // "Festivals" | "Birthdays" | "Weddings" | "Cultural"
+  deal              String?
+  description       String?
+  imageUrl          String?
+  totalQuantity     Int      @default(10)
+  availableQuantity Int      @default(10)
+  createdAt         DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  expressEligible      Boolean  @default(true)
+  viewCount            Int      @default(0)
+}
+
+model ArtisanProfile {
+  id               String   @id @default(cuid())
+  sellerId         String   @unique
+  studioName       String
+  city             String   @default("Jaipur, Rajasthan")
+  yearsExperience  Int      @default(5)
+  bio              String   @default("")
+  qualityStandards String   @default("")
+  bannerImageUrl   String?
+  galleryJson      String   @default("[]")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  pincode          String   @default("613001")
+  latitude         Float?
+  longitude        Float?
+  craftCategories  String   @default("[]")
+  express24hEnabled   Boolean  @default(false)
+  expressRadiusKm     Float    @default(20)
+  studioPickupHours   String?
+}
+
+model Notification {
+  id            String   @id @default(cuid())
+  recipientId   String
+  recipientRole String   // "BUYER" | "SELLER" | "ADMIN"
+  type          String   // "QUOTE" | "ORDER" | "ESCROW" | "DISPUTE" | "MODERATION" | "MESSAGE"
+  title         String
+  message       String
+  referenceId   String?
+  isRead        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  @@index([recipientRole, isRead])
+  @@index([recipientId, isRead])
+}
+
+model RequestDispatch {
+  id              String        @id @default(cuid())
+  requestId       String
+  request         CustomRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  sellerId        String
+  matchedCategory  String   @default("Handicrafts")
+  studioName      String
+  wave            Int
+  rank            Int
+  matchScore      Float
+  distanceKm      Float?
+  proximityLabel  String
+  positiveReviews Int           @default(0)
+  averageRating   Float         @default(0)
+  status          String        @default("QUEUED") // QUEUED | PUBLISHED | QUOTED
+  publishedAt     DateTime?
+  createdAt       DateTime      @default(now())
+
+  @@index([requestId, wave])
+  @@index([sellerId, status])
+}
+
+model CategoryReturnPolicy {
+  id                         String          @id @default(cuid())
+  category                   String          @unique
+  returnWindowDays           Int             @default(5)
+  allowReturn                Boolean         @default(true)
+  allowReplacement           Boolean         @default(true)
+  allowChangedMind           Boolean         @default(false)
+  allowNoReturnFragile       Boolean         @default(true)
+  allowPartialRefund         Boolean         @default(true)
+  requireBuyerClaimMedia     Boolean         @default(true)
+  requireSellerPackingProof  Boolean         @default(true)
+  returnShippingPaidBy       String          @default("ARTISAN")
+  defectShippingPaidBy       String          @default("ARTISAN")
+  remorseShippingPaidBy      String          @default("BUYER")
+  autoEscalateOnSlaBreach    Boolean         @default(true)
+  maxReplacementsPerOrder    Int             @default(1)
+  sellerResponseSlaHours     Int             @default(48)
+  packingVideoUrl            String?
+  packingTutorialTitle       String?
+  packingChecklistJson       String?
+  requirePackingTutorialAck  Boolean         @default(false)
+  isActive                   Boolean         @default(true)
+  updatedAt                  DateTime        @updatedAt
+  returnRequests             ReturnRequest[]
+}
+
+model ReturnRequest {
+  id                    String              @id @default(cuid())
+  orderId               String
+  order                 Order               @relation(fields: [orderId], references: [id])
+  policyId              String?
+  policy                CategoryReturnPolicy? @relation(fields: [policyId], references: [id])
+  buyerId               String
+  sellerId              String
+  requestType           String              // "RETURN" | "REPLACEMENT"
+  status                String              @default("REQUESTED")
+  reasonCode            String
+  buyerNote             String?
+  preferNoReturn        Boolean             @default(false)
+  partialRefundAmount   Float?
+  remakeEtaDays         Int?
+  restockCatalogItem    Boolean             @default(false)
+  returnCourier         String?
+  returnTrackingId      String?
+  replacementCourier    String?
+  replacementTrackingId String?
+  sellerNote            String?
+  adminNote             String?
+  sellerRespondedAt     DateTime?
+  resolvedAt            DateTime?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  evidenceItems         OrderEvidence[]
+  shipments             Shipment[]
+
+  @@index([orderId])
+  @@index([sellerId])
+  @@index([buyerId])
+  @@index([status])
+}
+
+model OrderEvidence {
+  id              String         @id @default(cuid())
+  orderId         String
+  order           Order          @relation(fields: [orderId], references: [id])
+  returnRequestId String?
+  returnRequest   ReturnRequest? @relation(fields: [returnRequestId], references: [id])
+  stage           String         // "PRE_DISPATCH" | "BUYER_CLAIM" | "RETURN_DISPATCH" | "RETURN_INSPECTION"
+  uploadedByRole  String         // "BUYER" | "SELLER" | "ADMIN"
+  uploadedById    String?
+  mediaType       String         @default("IMAGE") // "IMAGE" | "VIDEO"
+  mediaUrl        String
+  caption         String?
+  createdAt       DateTime       @default(now())
+
+  @@index([orderId])
+  @@index([returnRequestId])
+  @@index([stage])
+}
+
+model Shipment {
+  id                 String         @id @default(cuid())
+  orderId            String
+  order              Order          @relation(fields: [orderId], references: [id])
+  returnRequestId    String?
+  returnRequest    ReturnRequest? @relation(fields: [returnRequestId], references: [id])
+  direction          String         @default("FORWARD") // "FORWARD" | "REVERSE_RETURN" | "REPLACEMENT"
+  provider           String         @default("MANUAL_LOGISTICS")
+  awbNumber          String?
+  labelUrl           String?
+  status             String         @default("PENDING_PICKUP")
+  trackingEventsJson String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  @@index([orderId])
+  @@index([awbNumber])
+}
