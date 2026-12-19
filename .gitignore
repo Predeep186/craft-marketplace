@@ -6,3 +6,5 @@ dist/
 build/
 server/uploads/
 .DS_Store
+web/.next/
+web/.next/

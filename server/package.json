@@ -5,7 +5,10 @@
   "main": "index.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "postinstall": "prisma skills sync || exit 0"
+    "postinstall": "prisma skills sync || exit 0",
+    "prisma:push": "prisma db push",
+    "build": "prisma generate",
+    "start": "npx tsx src/server.ts"
   },
   "keywords": [],
   "author": "",
@@ -16,7 +19,8 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.5",
     "express": "^5.2.1",
-    "multer": "^2.5.0"
+    "multer": "^2.5.0",
+    "tsx": "^4.23.15"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",

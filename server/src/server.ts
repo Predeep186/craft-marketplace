@@ -1,4 +1,5 @@
 import fs from 'fs';
+import otpAuthRouter from "./routes/otpAuth";
 import multer from 'multer';
 import path from 'path';
 import express, { Request, Response } from 'express';
@@ -43,10 +44,11 @@ app.use('/uploads', (req: Request, res: Response, next: any) => {
   next();
 });
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
-const PORT = 5000;
+const PORT = Number(process.env.PORT) || 5000;
 
 app.use(cors());
 app.use(express.json());
+app.use("/api/auth", otpAuthRouter);
 
 // ==========================================
 // STARTER CATALOG, STUDIOS & REVIEWS SEEDING
