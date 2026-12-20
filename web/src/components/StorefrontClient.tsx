@@ -1,21 +1,34 @@
 "use client";
 
 import Link from "next/link";
-
 import { useMemo, useState } from "react";
+import { ArrowRight, RotateCcw, Search } from "lucide-react";
 import {
-  ArrowRight,
-  Camera,
-  RotateCcw,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  Tag,
-  Zap,
-} from "lucide-react";
-import { CraftProduct, getCraftTitle, getStudioName } from "@/lib/craft";
+  CraftProduct,
+  getCraftTitle,
+  getStudioName,
+  isCustomOrderItem,
+  parsePrice,
+} from "@/lib/craft";
 import { CraftCard } from "./CraftCard";
 import { Navbar } from "./Navbar";
+
+type QuickFilter =
+  | "ALL"
+  | "HOUSEWARMING"
+  | "WEDDING"
+  | "UNDER_1500"
+  | "UNDER_3000"
+  | "READY_TO_SHIP";
+
+const QUICK_FILTERS: { id: QuickFilter; label: string }[] = [
+  { id: "ALL", label: "All Gifts" },
+  { id: "HOUSEWARMING", label: "Housewarming" },
+  { id: "WEDDING", label: "Wedding" },
+  { id: "UNDER_1500", label: "Under ₹1,500" },
+  { id: "UNDER_3000", label: "Under ₹3,000" },
+  { id: "READY_TO_SHIP", label: "Ready to Ship" },
+];
 
 export function StorefrontClient({
   initialProducts,
@@ -23,9 +36,8 @@ export function StorefrontClient({
   initialProducts: CraftProduct[];
 }) {
   const [search, setSearch] = useState("");
+  const [quickFilter, setQuickFilter] = useState<QuickFilter>("ALL");
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const [expressOnly, setExpressOnly] = useState(false);
-  const [clearanceOnly, setClearanceOnly] = useState(false);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -38,273 +50,286 @@ export function StorefrontClient({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return initialProducts.filter((item) => {
+      const numericPrice = parsePrice(item.price);
+      const availQty = Math.max(
+        0,
+        item.availableQuantity ?? item.totalQuantity ?? 10
+      );
+      const isCustom = isCustomOrderItem(item);
+      const hayOccasion = `${item.occasion || ""} ${getCraftTitle(item)} ${
+        item.category || ""
+      }`.toLowerCase();
+
+      if (quickFilter === "HOUSEWARMING" && !hayOccasion.includes("housewarming") && !hayOccasion.includes("home") && !hayOccasion.includes("decor")) {
+        return false;
+      }
+      if (quickFilter === "WEDDING" && !hayOccasion.includes("wedding") && !hayOccasion.includes("bridal") && !hayOccasion.includes("festive")) {
+        return false;
+      }
+      if (quickFilter === "UNDER_1500" && (isCustom || numericPrice > 1500)) {
+        return false;
+      }
+      if (quickFilter === "UNDER_3000" && (isCustom || numericPrice > 3000)) {
+        return false;
+      }
+      if (quickFilter === "READY_TO_SHIP" && (isCustom || availQty <= 0)) {
+        return false;
+      }
+
       if (selectedCategory !== "All" && item.category !== selectedCategory) {
         return false;
       }
-      if (expressOnly && !item.expressEligible) return false;
-      if (
-        clearanceOnly &&
-        !String(item.type || "").toLowerCase().includes("clearance") &&
-        !item.deal
-      ) {
-        return false;
-      }
+
       if (q) {
-        const hay = `${getCraftTitle(item)} ${getStudioName(item)} ${item.category} ${item.occasion || ""}`.toLowerCase();
+        const hay = `${getCraftTitle(item)} ${getStudioName(item)} ${
+          item.category
+        } ${item.occasion || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [initialProducts, search, selectedCategory, expressOnly, clearanceOnly]);
+  }, [initialProducts, search, quickFilter, selectedCategory]);
 
   const hasFilters =
     Boolean(search.trim()) ||
-    selectedCategory !== "All" ||
-    expressOnly ||
-    clearanceOnly;
+    quickFilter !== "ALL" ||
+    selectedCategory !== "All";
 
   const resetAll = () => {
     setSearch("");
+    setQuickFilter("ALL");
     setSelectedCategory("All");
-    setExpressOnly(false);
-    setClearanceOnly(false);
   };
 
-  const jumpToExpress = () => {
-    setExpressOnly(true);
-    setClearanceOnly(false);
+  const jumpToReady = () => {
+    setQuickFilter("READY_TO_SHIP");
+    setSelectedCategory("All");
     document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" });
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0]">
-      <Navbar onSelectExpress={jumpToExpress} />
+    <div className="min-h-screen bg-[#FAF6F0] text-[#1F1915]">
+      <Navbar onSelectExpress={jumpToReady} />
 
-      <section className="border-b border-[#E6DDD0]/80 bg-gradient-to-b from-[#F5EDE2] to-[#FAF6F0]">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+      {/* Editorial Hero */}
+      <section className="border-b border-[#E6DDD0]">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
           <div className="max-w-2xl">
-            <p className="inline-flex items-center gap-2 rounded-full border border-[#DFD2C1] bg-white/80 px-3.5 py-1 text-xs font-semibold tracking-wide text-[#93381F]">
-              <Sparkles className="h-3.5 w-3.5" />
-              Direct from Indian Artisan Studios
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#93381F]">
+              Curated Indian Gifting &bull; Direct from the Maker
             </p>
-            <h1 className="mt-5 font-serif text-4xl font-semibold leading-[1.12] tracking-tight text-[#1F1915] sm:text-5xl lg:text-[54px]">
-              Objects made by human hands, never a factory line.
+            <h1 className="mt-5 font-serif text-4xl font-normal leading-[1.12] tracking-[-0.02em] text-[#1F1915] sm:text-5xl lg:text-[56px]">
+              Thoughtful, ready-to-ship gifts—shaped by human hands.
             </h1>
-            <p className="mt-5 text-base leading-relaxed text-[#5E5349] sm:text-lg">
-              Stumble onto ready-to-ship heirloom crafts, book 24-hour local
-              studio pickup, or commission a bespoke piece — with every rupee
-              safeguarded in escrow until it arrives safely in your hands.
+            <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-[#6C6157] sm:text-base">
+              Skip the generic gift hampers. Every piece here is handcrafted in
+              small batches by verified Indian artisans, gift-wrapped on
+              request, and protected in escrow until it arrives safely.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+            <div className="mt-9 flex flex-wrap items-center gap-5">
               <a
                 href="#collection"
-                className="inline-flex items-center gap-2 rounded-full bg-[#B5492B] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#93381F]"
+                className="inline-flex items-center gap-2.5 rounded-[3px] bg-[#A64B2A] px-6 py-3.5 text-xs font-medium uppercase tracking-[0.14em] text-[#FAF6F0] transition-colors hover:bg-[#8C3B1E]"
               >
-                Explore the Collection
-                <ArrowRight className="h-4 w-4" />
+                Shop Gifts
+                <ArrowRight className="h-3.5 w-3.5" />
               </a>
               <button
                 type="button"
-                onClick={jumpToExpress}
-                className="inline-flex items-center gap-2 rounded-full border border-[#1E4D3B]/30 bg-white px-5 py-3 text-sm font-semibold text-[#1E4D3B] transition-colors hover:bg-[#ECF4F0]"
+                onClick={jumpToReady}
+                className="border-b border-[#1F1915]/40 pb-1 text-xs font-medium uppercase tracking-[0.14em] text-[#1F1915] transition-colors hover:border-[#A64B2A] hover:text-[#A64B2A]"
               >
-                <Zap className="h-4 w-4" />
-                24-Hr Local Express
+                Ships in 24 Hours
               </button>
             </div>
           </div>
 
-          <div className="mt-12 grid grid-cols-1 gap-4 border-t border-[#E6DDD0] pt-7 sm:grid-cols-3">
-            <div className="flex items-start gap-3">
-              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#1E4D3B]" />
-              <div>
-                <p className="text-sm font-semibold text-[#1F1915]">
-                  Escrow-Protected Checkout
-                </p>
-                <p className="text-xs leading-relaxed text-[#6C6157]">
-                  Funds stay protected until your craft is safely delivered or
-                  handed over.
-                </p>
-              </div>
+          <div className="mt-14 grid grid-cols-1 gap-6 border-t border-[#E6DDD0] pt-7 text-xs text-[#6C6157] sm:grid-cols-3">
+            <div>
+              <p className="font-medium uppercase tracking-[0.14em] text-[#1F1915]">
+                In Stock &bull; 24-Hr Dispatch
+              </p>
+              <p className="mt-1 leading-relaxed">
+                Ready-to-ship pieces leave the artisan&apos;s bench within 24
+                hours—no weeks of waiting.
+              </p>
             </div>
-            <div className="flex items-start gap-3">
-              <Camera className="mt-0.5 h-5 w-5 shrink-0 text-[#B5492B]" />
-              <div>
-                <p className="text-sm font-semibold text-[#1F1915]">
-                  Pre-Dispatch Packing Proof
-                </p>
-                <p className="text-xs leading-relaxed text-[#6C6157]">
-                  Artisans archive packing proof before dispatch for effortless
-                  dispute clarity.
-                </p>
-              </div>
+            <div>
+              <p className="font-medium uppercase tracking-[0.14em] text-[#1F1915]">
+                Complimentary Gift Note
+              </p>
+              <p className="mt-1 leading-relaxed">
+                Add a personal message at checkout and we&apos;ll tuck a printed
+                card inside the box.
+              </p>
             </div>
-            <div className="flex items-start gap-3">
-              <Zap className="mt-0.5 h-5 w-5 shrink-0 text-[#1E4D3B]" />
-              <div>
-                <p className="text-sm font-semibold text-[#1F1915]">
-                  60-Min Express Acceptance SLA
-                </p>
-                <p className="text-xs leading-relaxed text-[#6C6157]">
-                  Local studios confirm within 60 minutes or your payment
-                  auto-refunds instantly.
-                </p>
-              </div>
+            <div>
+              <p className="font-medium uppercase tracking-[0.14em] text-[#1F1915]">
+                Escrow-Protected
+              </p>
+              <p className="mt-1 leading-relaxed">
+                Your payment stays safeguarded until the gift arrives intact in
+                your hands.
+              </p>
             </div>
           </div>
         </div>
       </section>
 
+      {/* Collection & Occasion/Budget Navigation */}
       <main
         id="collection"
-        className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8"
+        className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8"
       >
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h2 className="font-serif text-2xl font-semibold text-[#1F1915] sm:text-3xl">
-              Curated Studio Finds
-            </h2>
-            <p className="mt-1 text-sm text-[#6C6157]">
-              Showing {filtered.length} handcrafted{" "}
-              {filtered.length === 1 ? "piece" : "pieces"}
+            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#7D7063]">
+              Shop by Occasion &amp; Budget
             </p>
+            <h2 className="mt-1.5 font-serif text-3xl font-normal text-[#1F1915]">
+              Ready-to-Gift Finds
+            </h2>
           </div>
 
-          <div className="relative w-full lg:w-80">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7B6B]" />
+          <div className="relative w-full lg:w-72">
+            <Search className="pointer-events-none absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7B6B]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search brass, silk, pottery, studio..."
-              className="w-full rounded-full border border-[#DFD4C4] bg-white py-2.5 pl-10 pr-4 text-sm text-[#1F1915] placeholder:text-[#9A8C7D] focus:border-[#B5492B] focus:outline-none focus:ring-2 focus:ring-[#B5492B]/15"
+              placeholder="Search brass, pottery, housewarming..."
+              className="w-full border-b border-[#D8CBB8] bg-transparent py-2 pl-6 pr-2 text-sm text-[#1F1915] placeholder:text-[#9A8C7D] focus:border-[#1F1915] focus:outline-none"
             />
           </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-2 border-b border-[#E6DDD0]/80 pb-6">
-          {categories.map((cat) => {
-            const active = selectedCategory === cat;
+        {/* Primary Occasion & Budget Bar */}
+        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-[#E6DDD0] pb-4">
+          {QUICK_FILTERS.map((f) => {
+            const active = quickFilter === f.id;
             return (
               <button
-                key={cat}
+                key={f.id}
                 type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
+                onClick={() => setQuickFilter(f.id)}
+                className={`pb-1 text-xs font-medium uppercase tracking-[0.13em] transition-colors ${
                   active
-                    ? "bg-[#1F1915] text-[#FAF6F0]"
-                    : "border border-[#E2D8CA] bg-white text-[#5A4F45] hover:border-[#B5492B]/40 hover:text-[#1F1915]"
+                    ? "border-b-2 border-[#A64B2A] text-[#1F1915]"
+                    : "text-[#6C6157] hover:text-[#1F1915]"
                 }`}
               >
-                {cat}
+                {f.label}
               </button>
             );
           })}
-
-          <span className="mx-1 hidden h-4 w-px bg-[#DFD4C4] sm:inline-block" />
-
-          <button
-            type="button"
-            onClick={() => setExpressOnly((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
-              expressOnly
-                ? "bg-[#1E4D3B] text-white"
-                : "border border-[#1E4D3B]/30 bg-white text-[#1E4D3B] hover:bg-[#ECF4F0]"
-            }`}
-          >
-            <Zap className="h-3.5 w-3.5" />
-            24-Hr Express
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setClearanceOnly((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
-              clearanceOnly
-                ? "bg-[#B5492B] text-white"
-                : "border border-[#B5492B]/30 bg-white text-[#B5492B] hover:bg-[#FFF3EE]"
-            }`}
-          >
-            <Tag className="h-3.5 w-3.5" />
-            Studio Offers
-          </button>
 
           {hasFilters && (
             <button
               type="button"
               onClick={resetAll}
-              className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-[#6C6157] hover:text-[#B5492B]"
+              className="ml-auto inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#6C6157] hover:text-[#A64B2A]"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3 w-3" />
               Reset
             </button>
           )}
         </div>
 
+        {/* Quiet Secondary Craft Category Strip */}
+        {categories.length > 2 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#7D7063]">
+            <span className="mr-1 text-[11px] uppercase tracking-[0.14em]">
+              Craft:
+            </span>
+            {categories.map((cat) => {
+              const active = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`rounded-[3px] px-2.5 py-1 transition-colors ${
+                    active
+                      ? "bg-[#EFE8DC] font-medium text-[#1F1915]"
+                      : "hover:text-[#1F1915]"
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+            <span className="ml-auto text-[11px] text-[#8C7B6B]">
+              {filtered.length} {filtered.length === 1 ? "piece" : "pieces"}
+            </span>
+          </div>
+        )}
+
+        {/* Borderless Editorial Grid */}
         {filtered.length === 0 ? (
-          <div className="mt-10 rounded-3xl border border-dashed border-[#D8CBB8] bg-white/70 px-6 py-16 text-center">
-            <p className="font-serif text-xl font-medium text-[#1F1915]">
-              No matching crafts in stock right now
+          <div className="mt-14 border border-[#E6DDD0] bg-[#F3ECE2]/50 px-6 py-16 text-center">
+            <p className="font-serif text-2xl font-normal text-[#1F1915]">
+              No matching gifts in stock right now
             </p>
             <p className="mx-auto mt-2 max-w-md text-sm text-[#6C6157]">
-              Try clearing your filters, or commission our artisan studios to
-              craft a custom piece tailored to your occasion.
+              Try clearing your filters, or commission an artisan directly for a
+              custom gift.
             </p>
             <button
               type="button"
               onClick={resetAll}
-              className="mt-6 rounded-full bg-[#1F1915] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#B5492B]"
+              className="mt-6 rounded-[3px] bg-[#1F1915] px-5 py-2.5 text-xs font-medium uppercase tracking-[0.14em] text-[#FAF6F0] hover:bg-[#A64B2A]"
             >
-              Clear All Filters
+              View All Gifts
             </button>
           </div>
         ) : (
-          <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 sm:gap-x-8 sm:gap-y-14 lg:grid-cols-3">
             {filtered.map((item) => (
               <CraftCard key={item.id} item={item} />
             ))}
           </div>
         )}
 
+        {/* Quiet Editorial Bespoke Strip */}
         <section
           id="bespoke"
-          className="mt-20 overflow-hidden rounded-3xl border border-[#E2D6C5] bg-[#1F1915] px-6 py-12 text-[#FAF6F0] sm:px-12 sm:py-14"
+          className="mt-24 border-y border-[#E6DDD0] bg-[#F3ECE2]/70 px-6 py-14 sm:px-12"
         >
           <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
             <div className="max-w-xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E6A47E]">
-                Bespoke Commissions
+              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#93381F]">
+                Bespoke Gifting
               </p>
-              <h3 className="mt-3 font-serif text-3xl font-medium leading-tight">
-                Have a specific wedding favor, engraving, or color story in mind?
+              <h3 className="mt-2.5 font-serif text-3xl font-normal leading-snug text-[#1F1915]">
+                Planning wedding favours, monograms, or a custom colour story?
               </h3>
-              <p className="mt-3 text-sm leading-relaxed text-[#CFC4B6]">
-                Share your brief once and our Staggered Wave Engine routes it to
-                top-rated nearby studios specializing in your craft — so you can
-                compare genuine quotes before locking escrow.
+              <p className="mt-3 text-sm leading-relaxed text-[#6C6157]">
+                Share your brief once and we&apos;ll route it directly to
+                verified artisan studios specializing in your craft—compare
+                real quotes before locking escrow.
               </p>
             </div>
             <div className="shrink-0">
               <Link
                 href="/custom"
-                className="inline-flex items-center gap-2 rounded-full bg-[#FAF6F0] px-6 py-3.5 text-sm font-semibold text-[#1F1915] transition-colors hover:bg-[#E6A47E]"
+                className="inline-flex items-center gap-2 rounded-[3px] border border-[#1F1915] bg-[#1F1915] px-6 py-3.5 text-xs font-medium uppercase tracking-[0.14em] text-[#FAF6F0] transition-colors hover:bg-[#A64B2A] hover:border-[#A64B2A]"
               >
-                <Sparkles className="h-4 w-4 text-[#B5492B]" />
                 Start a Bespoke Brief
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="mt-12 border-t border-[#E6DDD0] bg-[#F5EFE6]">
+      <footer className="mt-12 border-t border-[#E6DDD0]">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-8 text-xs text-[#6C6157] sm:flex-row sm:px-6 lg:px-8">
-          <span className="font-serif text-base font-semibold text-[#1F1915]">
+          <span className="font-serif text-base text-[#1F1915]">
             Craftfully Yours
           </span>
-          <span>
-            Handcrafted with heart, protected by escrow &bull; Pilot Preview
+          <span className="tracking-wide">
+            Handcrafted in India &bull; Protected by Escrow
           </span>
         </div>
       </footer>

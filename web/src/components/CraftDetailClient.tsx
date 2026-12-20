@@ -4,16 +4,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   ArrowLeft,
-  Camera,
   CheckCircle2,
-  Clock,
+  Gift,
   MapPin,
   Minus,
   Plus,
   ShieldCheck,
   Sparkles,
-  Star,
-  Store,
   Truck,
   Zap,
 } from "lucide-react";
@@ -34,6 +31,8 @@ export function CraftDetailClient({ product }: { product: CraftProduct }) {
   const [quantity, setQuantity] = useState(1);
   const [pincode, setPincode] = useState("605001");
   const [couponCode, setCouponCode] = useState("");
+  const [giftWrap, setGiftWrap] = useState(false);
+  const [giftNote, setGiftNote] = useState("");
   const [deliveryOption, setDeliveryOption] = useState<"STANDARD" | "EXPRESS">(
     product.expressEligible ? "EXPRESS" : "STANDARD"
   );
@@ -77,6 +76,8 @@ export function CraftDetailClient({ product }: { product: CraftProduct }) {
 
     setSubmitting(true);
     try {
+      const cleanGiftNote = giftNote.trim() || undefined;
+
       if (deliveryOption === "EXPRESS" && product.expressEligible) {
         const res = await fetch("/api/orders/express", {
           method: "POST",
@@ -89,6 +90,8 @@ export function CraftDetailClient({ product }: { product: CraftProduct }) {
             buyerLng: 79.8083,
             buyerId: "buyer_test_01",
             deliveryPincode: pincode.trim(),
+            giftWrap,
+            giftNote: cleanGiftNote,
           }),
         });
         const data = await res.json();
@@ -118,6 +121,8 @@ export function CraftDetailClient({ product }: { product: CraftProduct }) {
             deliveryPincode: pincode.trim(),
             buyerId: "buyer_test_01",
             couponCode: couponCode.trim() || undefined,
+            giftWrap,
+            giftNote: cleanGiftNote,
           }),
         });
         const data = await res.json();
@@ -139,21 +144,22 @@ export function CraftDetailClient({ product }: { product: CraftProduct }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0]">
+    <div className="min-h-screen bg-[#FAF6F0] text-[#1F1915]">
       <Navbar />
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6C6157] transition-colors hover:text-[#1F1915]"
+          className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-[#6C6157] transition-colors hover:text-[#1F1915]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Collection
         </Link>
 
-        <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-12">
+        <div className="mt-8 grid grid-cols-1 gap-12 lg:grid-cols-12">
+          {/* Left: Editorial Photography */}
           <div className="lg:col-span-7">
-            <div className="overflow-hidden rounded-3xl border border-[#E6DDD0] bg-[#EFE7DC]">
+            <div className="overflow-hidden rounded-[3px] bg-[#EFE8DC]">
               <img
                 src={imgSrc}
                 alt={title}
@@ -161,58 +167,52 @@ export function CraftDetailClient({ product }: { product: CraftProduct }) {
                   const fallback = getDefaultCategoryImage(product.category);
                   if (imgSrc !== fallback) setImgSrc(fallback);
                 }}
-                className="aspect-[4/4] w-full object-cover sm:aspect-[5/4]"
+                className="aspect-[4/5] w-full object-cover sm:aspect-[5/5]"
               />
             </div>
 
-            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-2xl border border-[#E6DDD0] bg-white p-4">
-                <ShieldCheck className="h-4 w-4 text-[#1E4D3B]" />
-                <p className="mt-2 text-xs font-semibold text-[#1F1915]">
+            <div className="mt-8 grid grid-cols-1 gap-6 border-t border-[#E6DDD0] pt-6 text-xs text-[#6C6157] sm:grid-cols-3">
+              <div>
+                <p className="font-medium uppercase tracking-[0.13em] text-[#1F1915]">
                   Escrow Safeguard
                 </p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-[#6C6157]">
+                <p className="mt-1 leading-relaxed">
                   Payment releases to the studio only after safe delivery.
                 </p>
               </div>
-              <div className="rounded-2xl border border-[#E6DDD0] bg-white p-4">
-                <Camera className="h-4 w-4 text-[#B5492B]" />
-                <p className="mt-2 text-xs font-semibold text-[#1F1915]">
+              <div>
+                <p className="font-medium uppercase tracking-[0.13em] text-[#1F1915]">
                   Packing Proof Vault
                 </p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-[#6C6157]">
+                <p className="mt-1 leading-relaxed">
                   Pre-dispatch photo evidence protects both buyer and maker.
                 </p>
               </div>
-              <div className="rounded-2xl border border-[#E6DDD0] bg-white p-4">
-                <Clock className="h-4 w-4 text-[#1E4D3B]" />
-                <p className="mt-2 text-xs font-semibold text-[#1F1915]">
+              <div>
+                <p className="font-medium uppercase tracking-[0.13em] text-[#1F1915]">
                   Fair Return Mediation
                 </p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-[#6C6157]">
-                  Raise return or remake claims with transparent evidence review.
+                <p className="mt-1 leading-relaxed">
+                  Transparent evidence review for any transit damage or return.
                 </p>
               </div>
             </div>
           </div>
 
+          {/* Right: Details & Gifting Checkout */}
           <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-[#E6DDD0] bg-white p-6 shadow-sm sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6C6157]">
-                  <Store className="h-3.5 w-3.5 text-[#B5492B]" />
-                  {studio}
-                </span>
+            <div className="border-t border-[#E6DDD0] pt-6 lg:border-t-0 lg:pt-0">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-[#7D7063]">
+                <span>{studio}</span>
                 {typeof product.sellerRating === "number" &&
                   product.sellerRating > 0 && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF6F0] px-2.5 py-1 text-xs font-semibold text-[#1F1915]">
-                      <Star className="h-3 w-3 fill-[#C88A2E] text-[#C88A2E]" />
-                      {product.sellerRating.toFixed(1)}
+                    <span className="text-[#1F1915]">
+                      ★ {product.sellerRating.toFixed(1)}
                     </span>
                   )}
               </div>
 
-              <h1 className="mt-3 font-serif text-3xl font-semibold leading-tight text-[#1F1915]">
+              <h1 className="mt-3 font-serif text-3xl font-normal leading-tight text-[#1F1915] sm:text-[34px]">
                 {title}
               </h1>
 
@@ -226,99 +226,109 @@ export function CraftDetailClient({ product }: { product: CraftProduct }) {
                 )}
               </div>
 
-              <div className="mt-5 flex items-baseline gap-3 border-b border-[#F0E7DC] pb-5">
+              <div className="mt-6 border-y border-[#E6DDD0] py-5">
                 {isCustom ? (
-                  <span className="font-serif text-2xl font-semibold text-[#B5492B]">
+                  <span className="font-serif text-2xl font-normal text-[#A64B2A]">
                     Made to Order — Custom Quote
                   </span>
                 ) : (
-                  <>
-                    <span className="text-3xl font-bold tracking-tight text-[#1F1915]">
-                      {formatINR(unitPrice)}
-                    </span>
-                    {product.deal && (
-                      <span className="rounded-full bg-[#FFF0EA] px-2.5 py-0.5 text-xs font-semibold text-[#B5492B]">
-                        {product.deal}
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-baseline gap-3">
+                      <span className="text-2xl font-medium tracking-tight text-[#1F1915]">
+                        {formatINR(unitPrice)}
                       </span>
+                      {product.deal && (
+                        <span className="text-xs font-medium uppercase tracking-[0.12em] text-[#A64B2A]">
+                          {product.deal}
+                        </span>
+                      )}
+                    </div>
+                    {!isOutOfStock ? (
+                      <p className="inline-flex items-center gap-2 text-xs font-medium text-[#1E4D3B]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#1E4D3B]" />
+                        In stock &bull; Ships in 24 hrs
+                      </p>
+                    ) : (
+                      <p className="text-xs text-[#8C7B6B]">Currently sold out</p>
                     )}
-                  </>
+                  </div>
                 )}
               </div>
 
               {product.description && (
-                <p className="mt-4 text-sm leading-relaxed text-[#5A4F45]">
+                <p className="mt-5 text-sm leading-relaxed text-[#5A4F45]">
                   {product.description}
                 </p>
               )}
 
               {orderSuccess ? (
-                <div className="mt-6 rounded-2xl border border-[#1E4D3B]/30 bg-[#EEF6F2] p-5">
+                <div className="mt-7 border border-[#1E4D3B]/30 bg-[#EEF6F2] p-6">
                   <div className="flex items-start gap-3">
                     <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#1E4D3B]" />
                     <div>
-                      <p className="font-semibold text-[#1E4D3B]">
+                      <p className="font-serif text-lg text-[#1E4D3B]">
                         Order Placed &amp; Protected in Escrow
                       </p>
                       <p className="mt-1 text-xs leading-relaxed text-[#2F5E4C]">
                         Reference #{orderSuccess.id.slice(-8)} &bull;{" "}
                         {orderSuccess.mode}
                       </p>
-                      <p className="mt-2 text-sm font-semibold text-[#1F1915]">
+                      <p className="mt-2 text-sm font-medium text-[#1F1915]">
                         Locked Amount: {formatINR(orderSuccess.total)}
                       </p>
                     </div>
                   </div>
-                  <div className="mt-4 flex flex-col gap-2">
+                  <div className="mt-5 flex flex-col gap-2.5">
                     <Link
                       href="/orders"
-                      className="inline-flex w-full items-center justify-center rounded-full bg-[#1E4D3B] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#173B2D]"
+                      className="inline-flex w-full items-center justify-center rounded-[3px] bg-[#1E4D3B] px-4 py-3 text-xs font-medium uppercase tracking-[0.14em] text-white hover:bg-[#173B2D]"
                     >
                       Track Order &amp; Escrow
                     </Link>
                     <Link
                       href="/"
-                      className="inline-flex w-full items-center justify-center rounded-full border border-[#1E4D3B]/30 bg-white px-4 py-2 text-xs font-semibold text-[#1E4D3B] hover:bg-[#F4FAF7]"
+                      className="inline-flex w-full items-center justify-center rounded-[3px] border border-[#1E4D3B]/30 bg-white px-4 py-2.5 text-xs font-medium uppercase tracking-[0.14em] text-[#1E4D3B] hover:bg-[#F4FAF7]"
                     >
-                      Continue Exploring Crafts
+                      Continue Exploring
                     </Link>
                   </div>
                 </div>
               ) : isCustom ? (
-                <div className="mt-6 rounded-2xl border border-[#E6DDD0] bg-[#FAF6F0] p-5">
-                  <p className="text-sm font-semibold text-[#1F1915]">
+                <div className="mt-7 border border-[#E6DDD0] bg-[#F3ECE2]/60 p-6">
+                  <p className="font-serif text-lg text-[#1F1915]">
                     Commission directly with {studio}
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-[#6C6157]">
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#6C6157]">
                     This piece is handcrafted to order. Share your preferred
                     dimensions, engraving, or event date to receive a binding
                     quote.
                   </p>
                   <Link
                     href={`/custom?title=${encodeURIComponent(title)}&category=${encodeURIComponent(product.category)}&studio=${encodeURIComponent(studio)}`}
-                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#B5492B] px-5 py-3 text-sm font-semibold text-white hover:bg-[#93381F]"
+                    className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-[3px] bg-[#A64B2A] px-5 py-3.5 text-xs font-medium uppercase tracking-[0.14em] text-[#FAF6F0] hover:bg-[#8C3B1E]"
                   >
-                    <Sparkles className="h-4 w-4" />
+                    <Sparkles className="h-3.5 w-3.5" />
                     Request Custom Quote
                   </Link>
                 </div>
               ) : (
-                <div className="mt-6 space-y-5">
+                <div className="mt-7 space-y-6">
                   {product.expressEligible && !isOutOfStock && (
                     <div>
-                      <label className="text-xs font-semibold uppercase tracking-wider text-[#7D7063]">
+                      <label className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#7D7063]">
                         Fulfillment Speed
                       </label>
-                      <div className="mt-2 grid grid-cols-2 gap-2.5">
+                      <div className="mt-2 grid grid-cols-2 gap-3">
                         <button
                           type="button"
                           onClick={() => setDeliveryOption("EXPRESS")}
-                          className={`flex flex-col items-start rounded-xl border p-3 text-left transition-all ${
+                          className={`flex flex-col items-start rounded-[3px] border p-3 text-left transition-colors ${
                             deliveryOption === "EXPRESS"
                               ? "border-[#1E4D3B] bg-[#EEF6F2]"
-                              : "border-[#E6DDD0] bg-white hover:border-[#C7B8A5]"
+                              : "border-[#E6DDD0] bg-transparent hover:border-[#C7B8A5]"
                           }`}
                         >
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E4D3B]">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1E4D3B]">
                             <Zap className="h-3.5 w-3.5" />
                             24-Hr Express
                           </span>
@@ -329,13 +339,13 @@ export function CraftDetailClient({ product }: { product: CraftProduct }) {
                         <button
                           type="button"
                           onClick={() => setDeliveryOption("STANDARD")}
-                          className={`flex flex-col items-start rounded-xl border p-3 text-left transition-all ${
+                          className={`flex flex-col items-start rounded-[3px] border p-3 text-left transition-colors ${
                             deliveryOption === "STANDARD"
-                              ? "border-[#1F1915] bg-[#FAF6F0]"
-                              : "border-[#E6DDD0] bg-white hover:border-[#C7B8A5]"
+                              ? "border-[#1F1915] bg-[#F3ECE2]/60"
+                              : "border-[#E6DDD0] bg-transparent hover:border-[#C7B8A5]"
                           }`}
                         >
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F1915]">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1F1915]">
                             <Truck className="h-3.5 w-3.5" />
                             Standard Courier
                           </span>
@@ -350,10 +360,10 @@ export function CraftDetailClient({ product }: { product: CraftProduct }) {
                           <button
                             type="button"
                             onClick={() => setExpressMode("LOCAL_DELIVERY")}
-                            className={`flex-1 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                            className={`flex-1 rounded-[3px] border px-3 py-2 text-xs font-medium transition-colors ${
                               expressMode === "LOCAL_DELIVERY"
                                 ? "border-[#1E4D3B] bg-[#1E4D3B] text-white"
-                                : "border-[#DFD4C4] bg-white text-[#5A4F45]"
+                                : "border-[#DFD4C4] bg-transparent text-[#5A4F45]"
                             }`}
                           >
                             24-Hr Local Delivery
@@ -361,10 +371,10 @@ export function CraftDetailClient({ product }: { product: CraftProduct }) {
                           <button
                             type="button"
                             onClick={() => setExpressMode("STUDIO_PICKUP")}
-                            className={`flex-1 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                            className={`flex-1 rounded-[3px] border px-3 py-2 text-xs font-medium transition-colors ${
                               expressMode === "STUDIO_PICKUP"
                                 ? "border-[#1E4D3B] bg-[#1E4D3B] text-white"
-                                : "border-[#DFD4C4] bg-white text-[#5A4F45]"
+                                : "border-[#DFD4C4] bg-transparent text-[#5A4F45]"
                             }`}
                           >
                             Studio Pickup
@@ -374,26 +384,27 @@ export function CraftDetailClient({ product }: { product: CraftProduct }) {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-3">
+                  {/* Quantity & Pincode */}
+                  <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs font-semibold text-[#5A4F45]">
+                      <label className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#7D7063]">
                         Quantity ({availQty} left)
                       </label>
-                      <div className="mt-1.5 flex h-11 items-center justify-between rounded-xl border border-[#DFD4C4] bg-[#FAF6F0] px-2">
+                      <div className="mt-2 flex h-11 items-center justify-between rounded-[3px] border border-[#DFD4C4] bg-transparent px-2">
                         <button
                           type="button"
                           onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                          className="rounded-lg p-1.5 text-[#1F1915] hover:bg-white"
+                          className="p-1.5 text-[#1F1915] hover:text-[#A64B2A]"
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </button>
-                        <span className="text-sm font-semibold">{quantity}</span>
+                        <span className="text-sm font-medium">{quantity}</span>
                         <button
                           type="button"
                           onClick={() =>
                             setQuantity((q) => Math.min(maxQty, q + 1))
                           }
-                          className="rounded-lg p-1.5 text-[#1F1915] hover:bg-white"
+                          className="p-1.5 text-[#1F1915] hover:text-[#A64B2A]"
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
@@ -401,10 +412,10 @@ export function CraftDetailClient({ product }: { product: CraftProduct }) {
                     </div>
 
                     <div>
-                      <label className="text-xs font-semibold text-[#5A4F45]">
+                      <label className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#7D7063]">
                         Delivery Pincode
                       </label>
-                      <div className="relative mt-1.5">
+                      <div className="relative mt-2">
                         <MapPin className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8C7B6B]" />
                         <input
                           type="text"
@@ -414,15 +425,47 @@ export function CraftDetailClient({ product }: { product: CraftProduct }) {
                             setPincode(e.target.value.replace(/[^0-9]/g, ""))
                           }
                           placeholder="605001"
-                          className="h-11 w-full rounded-xl border border-[#DFD4C4] bg-white pl-8 pr-3 text-sm font-medium text-[#1F1915] focus:border-[#B5492B] focus:outline-none"
+                          className="h-11 w-full rounded-[3px] border border-[#DFD4C4] bg-transparent pl-8 pr-3 text-sm font-medium text-[#1F1915] focus:border-[#1F1915] focus:outline-none"
                         />
                       </div>
                     </div>
                   </div>
 
+                  {/* Make it a Gift */}
+                  <div className="rounded-[3px] border border-[#E6DDD0] bg-[#F3ECE2]/70 p-4">
+                    <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.15em] text-[#1F1915]">
+                      <Gift className="h-3.5 w-3.5 text-[#A64B2A]" />
+                      Make it a Gift
+                    </div>
+
+                    <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-xs text-[#1F1915]">
+                      <input
+                        type="checkbox"
+                        checked={giftWrap}
+                        onChange={(e) => setGiftWrap(e.target.checked)}
+                        className="h-4 w-4 accent-[#A64B2A]"
+                      />
+                      <span>Add complimentary gift wrapping</span>
+                    </label>
+
+                    <div className="mt-3">
+                      <label className="block text-[11px] text-[#6C6157]">
+                        Gift Note (Optional)
+                      </label>
+                      <textarea
+                        rows={2}
+                        maxLength={240}
+                        value={giftNote}
+                        onChange={(e) => setGiftNote(e.target.value)}
+                        placeholder="Add a personal message—we'll include a printed card inside"
+                        className="mt-1.5 w-full rounded-[3px] border border-[#DFD4C4] bg-[#FAF6F0] px-3 py-2 text-xs text-[#1F1915] placeholder:text-[#9A8C7D] focus:border-[#1F1915] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
                   {deliveryOption === "STANDARD" && (
                     <div>
-                      <label className="text-xs font-semibold text-[#5A4F45]">
+                      <label className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#7D7063]">
                         Promo Code (Optional)
                       </label>
                       <input
@@ -432,13 +475,13 @@ export function CraftDetailClient({ product }: { product: CraftProduct }) {
                           setCouponCode(e.target.value.toUpperCase())
                         }
                         placeholder="Enter studio or platform coupon"
-                        className="mt-1.5 h-10 w-full rounded-xl border border-[#DFD4C4] bg-white px-3 text-xs font-medium tracking-wide text-[#1F1915] focus:border-[#B5492B] focus:outline-none"
+                        className="mt-1.5 h-10 w-full rounded-[3px] border border-[#DFD4C4] bg-transparent px-3 text-xs font-medium tracking-wide text-[#1F1915] focus:border-[#1F1915] focus:outline-none"
                       />
                     </div>
                   )}
 
                   {errorMsg && (
-                    <p className="rounded-xl bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]">
+                    <p className="border border-[#991B1B]/30 bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]">
                       {errorMsg}
                     </p>
                   )}
@@ -447,7 +490,7 @@ export function CraftDetailClient({ product }: { product: CraftProduct }) {
                     type="button"
                     disabled={isOutOfStock || submitting}
                     onClick={handlePlaceOrder}
-                    className="flex w-full items-center justify-center gap-2 rounded-full bg-[#B5492B] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#93381F] disabled:cursor-not-allowed disabled:bg-[#C7B8A5]"
+                    className="flex w-full items-center justify-center gap-2 rounded-[3px] bg-[#A64B2A] px-6 py-4 text-xs font-medium uppercase tracking-[0.15em] text-[#FAF6F0] transition-colors hover:bg-[#8C3B1E] disabled:cursor-not-allowed disabled:bg-[#C7B8A5]"
                   >
                     <ShieldCheck className="h-4 w-4" />
                     {isOutOfStock

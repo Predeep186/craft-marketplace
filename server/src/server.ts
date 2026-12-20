@@ -2835,6 +2835,8 @@ app.post('/api/orders/direct', async (req: Request, res: Response) => {
             productName: qty > 1 ? `${resolvedProductName} (×${qty})` : resolvedProductName,
             quantity: qty,
             deliveryPincode: String(deliveryPincode).trim(),
+            giftWrap: Boolean(req.body?.giftWrap),
+            giftNote: req.body?.giftNote ? String(req.body.giftNote).trim().slice(0, 300) : null,
             buyerId: resolvedBuyerId,
             sellerId: resolvedSellerId,
             sellerName: resolvedSellerName,
@@ -5830,6 +5832,8 @@ app.post('/api/orders/express', async (req: Request, res: Response) => {
           : String(b.deliveryAddress || 'Local 24-Hr Delivery Address');
     }
 
+    orderData.giftWrap = Boolean(b.giftWrap);
+    orderData.giftNote = b.giftNote ? String(b.giftNote).trim().slice(0, 300) : null;
     const order = await db.order.create({ data: orderData });
 
     // Reserve stock immediately

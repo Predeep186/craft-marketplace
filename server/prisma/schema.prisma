@@ -111,6 +111,8 @@ model Order {
   buyerLat               Float?
   buyerLng               Float?
   expressRejectionReason String?
+  giftWrap               Boolean   @default(false)
+  giftNote               String?
 }
 
 model Coupon {
